@@ -734,6 +734,22 @@ Future<List<TToggleMenu>> toolbarDisplayToggle(
         child: Text(translate('True color (4:4:4)'))));
   }
 
+  if (isWindows && isDefaultConn) {
+    final value =
+        bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
+    v.add(TToggleMenu(
+        value: value,
+        onChanged: (value) async {
+          if (value == null) return;
+          await bind.mainSetUserDefaultOption(
+              key: kOptionBlockSystemHotkeys, value: value ? 'Y' : 'N');
+          if (!isWeb) {
+            await bind.hostSetBlockCustomHotkeys(enabled: value);
+          }
+        },
+        child: Text(translate('Block remote desktop navigation keys'))));
+  }
+
   if (isDefaultConn && isMobile) {
     v.addAll(toolbarKeyboardToggles(ffi));
   }

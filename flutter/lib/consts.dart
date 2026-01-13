@@ -171,6 +171,10 @@ const String kOptionAllowInsecureTLSFallback = "allow-insecure-tls-fallback";
 const String kOptionDisableUdp = "disable-udp";
 const String kOptionEnableFlutterHttpOnRust = "enable-flutter-http-on-rust";
 
+// blocked hotkeys options (prevents system hotkeys from being passed to remote)
+const String kOptionBlockSystemHotkeys = "block-system-hotkeys";
+const String kOptionBlockedHotkeysList = "blocked-hotkeys-list";
+
 // builtin options
 const String kOptionHideServerSetting = "hide-server-settings";
 const String kOptionHideProxySetting = "hide-proxy-settings";

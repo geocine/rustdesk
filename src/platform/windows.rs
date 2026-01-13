@@ -558,6 +558,7 @@ extern "C" {
     fn win32_enable_lowlevel_keyboard(hwnd: HWND) -> i32;
     fn win32_disable_lowlevel_keyboard(hwnd: HWND);
     fn win_stop_system_key_propagate(v: BOOL);
+    fn win_set_block_custom_hotkeys(v: BOOL);
     fn is_win_down() -> BOOL;
     fn is_local_system() -> BOOL;
     fn alloc_console_and_redirect();
@@ -1945,6 +1946,10 @@ pub fn disable_lowlevel_keyboard(hwnd: HWND) {
 
 pub fn stop_system_key_propagate(v: bool) {
     unsafe { win_stop_system_key_propagate(if v { TRUE } else { FALSE }) };
+}
+
+pub fn set_block_custom_hotkeys(v: bool) {
+    unsafe { win_set_block_custom_hotkeys(if v { TRUE } else { FALSE }) };
 }
 
 pub fn get_win_key_state() -> bool {

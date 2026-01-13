@@ -1956,8 +1956,12 @@ class _DisplayState extends State<_Display> {
           value: b
               ? 'Y'
               : (key == kOptionEnableFileCopyPaste ? 'N' : defaultOptionNo));
+      if (isWindows && key == kOptionBlockSystemHotkeys) {
+        await bind.hostSetBlockCustomHotkeys(enabled: b);
+      }
       setState(() {});
     }
+
 
     return GestureDetector(
         child: Row(

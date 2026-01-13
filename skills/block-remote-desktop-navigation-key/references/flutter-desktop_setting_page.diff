@@ -1,0 +1,18 @@
+diff --git a/flutter/lib/desktop/pages/desktop_setting_page.dart b/flutter/lib/desktop/pages/desktop_setting_page.dart
+index a431efee4..95aada311 100644
+--- a/flutter/lib/desktop/pages/desktop_setting_page.dart
++++ b/flutter/lib/desktop/pages/desktop_setting_page.dart
+@@ -1956,9 +1956,13 @@ class _DisplayState extends State<_Display> {
+           value: b
+               ? 'Y'
+               : (key == kOptionEnableFileCopyPaste ? 'N' : defaultOptionNo));
++      if (isWindows && key == kOptionBlockSystemHotkeys) {
++        await bind.hostSetBlockCustomHotkeys(enabled: b);
++      }
+       setState(() {});
+     }
+ 
++
+     return GestureDetector(
+         child: Row(
+           children: [

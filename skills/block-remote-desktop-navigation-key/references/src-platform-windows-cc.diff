@@ -1,0 +1,93 @@
+diff --git a/src/platform/windows.cc b/src/platform/windows.cc
+index d83a1b0c4..2e9f86911 100644
+--- a/src/platform/windows.cc
++++ b/src/platform/windows.cc
+@@ -672,12 +672,20 @@ extern "C"
+     static HWND default_hook_wnd = 0;
+     static bool win_down = false;
+     static bool stop_system_key_propagate = false;
++    static bool block_custom_hotkeys = true;
+ 
+     bool is_win_down()
+     {
+         return win_down;
+     }
+ 
++    // Check if Ctrl+Win modifier combination is pressed
++    static bool is_ctrl_win_pressed()
++    {
++        return (GetAsyncKeyState(VK_CONTROL) & 0x8000) &&
++               ((GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000));
++    }
++
+ #define ARRAY_SIZE(a) (sizeof(a) / sizeof(*a))
+ 
+     static int is_system_hotkey(int vkCode, WPARAM wParam)
+@@ -692,21 +700,55 @@ extern "C"
+         case VK_TAB:
+             if (GetAsyncKeyState(VK_MENU) & 0x8000)
+                 return 1;
++            break;
+         case VK_ESCAPE:
+             if (GetAsyncKeyState(VK_MENU) & 0x8000)
+                 return 1;
+             if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
+                 return 1;
++            break;
++        }
++        return 0;
++    }
++
++    static int is_custom_hotkey(int vkCode)
++    {
++        if (!block_custom_hotkeys)
++        {
++            return 0;
++        }
++        switch (vkCode)
++        {
++        case VK_TAB:
++            if ((GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000))
++                return 1;
++            break;
++        case VK_LEFT:
++        case VK_RIGHT:
++            if (is_ctrl_win_pressed())
++                return 1;
++            break;
+         }
+         return 0;
+     }
+ 
++    // Enable/disable custom hotkey blocking (can be called from Rust)
++    void set_block_custom_hotkeys(bool enabled)
++    {
++        block_custom_hotkeys = enabled;
++    }
++
+     static LRESULT CALLBACK keyboard_hook(int nCode, WPARAM wParam, LPARAM lParam)
+     {
+         if (nCode >= 0)
+         {
+             KBDLLHOOKSTRUCT *msgInfo = (KBDLLHOOKSTRUCT *)lParam;
+ 
++            if (is_custom_hotkey(msgInfo->vkCode))
++            {
++                return CallNextHookEx(hook, nCode, wParam, lParam);
++            }
++
+             // Grabbing everything seems to mess up some keyboard state that
+             // FLTK relies on, so just grab the keys that we normally cannot.
+             if (stop_system_key_propagate && is_system_hotkey(msgInfo->vkCode, wParam))
+@@ -793,6 +835,11 @@ extern "C"
+         stop_system_key_propagate = v;
+     }
+ 
++    void win_set_block_custom_hotkeys(bool v)
++    {
++        block_custom_hotkeys = v;
++    }
++
+     // https://stackoverflow.com/questions/4023586/correct-way-to-find-out-if-a-service-is-running-as-the-system-user
+     BOOL is_local_system()
+     {

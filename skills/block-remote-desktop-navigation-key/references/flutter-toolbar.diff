@@ -1,0 +1,27 @@
+diff --git a/flutter/lib/common/widgets/toolbar.dart b/flutter/lib/common/widgets/toolbar.dart
+index a46ce54fd..3d6699e84 100644
+--- a/flutter/lib/common/widgets/toolbar.dart
++++ b/flutter/lib/common/widgets/toolbar.dart
+@@ -734,6 +734,22 @@ Future<List<TToggleMenu>> toolbarDisplayToggle(
+         child: Text(translate('True color (4:4:4)'))));
+   }
+ 
++  if (isWindows && isDefaultConn) {
++    final value =
++        bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
++    v.add(TToggleMenu(
++        value: value,
++        onChanged: (value) async {
++          if (value == null) return;
++          await bind.mainSetUserDefaultOption(
++              key: kOptionBlockSystemHotkeys, value: value ? 'Y' : 'N');
++          if (!isWeb) {
++            await bind.hostSetBlockCustomHotkeys(enabled: value);
++          }
++        },
++        child: Text(translate('Block remote desktop navigation keys'))));
++  }
++
+   if (isDefaultConn && isMobile) {
+     v.addAll(toolbarKeyboardToggles(ffi));
+   }

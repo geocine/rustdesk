@@ -1,0 +1,6 @@
+diff --git a/libs/hbb_common b/libs/hbb_common
+--- a/libs/hbb_common
++++ b/libs/hbb_common
+@@ -1 +1 @@
+-Subproject commit 073403edbf1fffcb3acfe8cbe7582ee873b23398
++Subproject commit 073403edbf1fffcb3acfe8cbe7582ee873b23398-dirty

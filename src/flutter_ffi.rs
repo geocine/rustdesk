@@ -103,6 +103,14 @@ pub fn host_stop_system_key_propagate(_stopped: bool) {
     crate::platform::windows::stop_system_key_propagate(_stopped);
 }
 
+pub fn host_set_block_custom_hotkeys(_enabled: bool) {
+    #[cfg(windows)]
+    {
+        crate::platform::windows::set_block_custom_hotkeys(_enabled);
+        crate::keyboard::set_block_custom_hotkeys(_enabled);
+    }
+}
+
 // This function is only used to count the number of control sessions.
 pub fn peer_get_sessions_count(id: String, conn_type: i32) -> SyncReturn<usize> {
     let conn_type = if conn_type == ConnType::VIEW_CAMERA as i32 {

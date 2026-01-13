@@ -1,0 +1,140 @@
+diff --git a/src/keyboard.rs b/src/keyboard.rs
+index c5d4dfde8..97e194696 100644
+--- a/src/keyboard.rs
++++ b/src/keyboard.rs
+@@ -16,7 +16,7 @@ use rdev::{Event, EventType, Key};
+ #[cfg(not(any(target_os = "android", target_os = "ios")))]
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::{
+-    collections::HashMap,
++    collections::{HashMap, HashSet},
+     sync::{Arc, Mutex},
+ };
+ 
+@@ -35,6 +35,13 @@ const OS_LOWER_ANDROID: &str = "android";
+ #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+ static KEYBOARD_HOOKED: AtomicBool = AtomicBool::new(false);
+ 
++#[cfg(target_os = "windows")]
++static BLOCK_CUSTOM_HOTKEYS: AtomicBool = AtomicBool::new(true);
++#[cfg(target_os = "windows")]
++static BLOCK_CUSTOM_HOTKEYS_META_DOWN: AtomicBool = AtomicBool::new(false);
++#[cfg(target_os = "windows")]
++static BLOCK_CUSTOM_HOTKEYS_CTRL_DOWN: AtomicBool = AtomicBool::new(false);
++
+ // Track key down state for relative mouse mode exit shortcut.
+ // macOS: Cmd+G (track G key)
+ // Windows/Linux: Ctrl+Alt (track whichever modifier was pressed last)
+@@ -77,11 +84,76 @@ lazy_static::lazy_static! {
+         m.insert(Key::MetaRight, false);
+         Mutex::new(m)
+     };
++    #[cfg(target_os = "windows")]
++    static ref BLOCKED_CUSTOM_HOTKEYS: Mutex<HashSet<Key>> = Mutex::new(HashSet::new());
++}
++
++#[cfg(target_os = "windows")]
++pub fn set_block_custom_hotkeys(enabled: bool) {
++    BLOCK_CUSTOM_HOTKEYS.store(enabled, Ordering::SeqCst);
++    if !enabled {
++        BLOCKED_CUSTOM_HOTKEYS.lock().unwrap().clear();
++        BLOCK_CUSTOM_HOTKEYS_META_DOWN.store(false, Ordering::SeqCst);
++        BLOCK_CUSTOM_HOTKEYS_CTRL_DOWN.store(false, Ordering::SeqCst);
++    }
++}
++
++#[cfg(target_os = "windows")]
++fn update_custom_hotkey_state(key: Key, is_press: bool) {
++    if !BLOCK_CUSTOM_HOTKEYS.load(Ordering::SeqCst) {
++        return;
++    }
++    match key {
++        Key::MetaLeft | Key::MetaRight => {
++            BLOCK_CUSTOM_HOTKEYS_META_DOWN.store(is_press, Ordering::SeqCst);
++            if !is_press {
++                BLOCK_CUSTOM_HOTKEYS_CTRL_DOWN.store(false, Ordering::SeqCst);
++            }
++        }
++        Key::ControlLeft | Key::ControlRight => {
++            BLOCK_CUSTOM_HOTKEYS_CTRL_DOWN.store(is_press, Ordering::SeqCst);
++        }
++        _ => {}
++    }
++}
++
++#[cfg(target_os = "windows")]
++fn custom_hotkey_behavior(key: Key) -> (bool, bool) {
++    if !BLOCK_CUSTOM_HOTKEYS.load(Ordering::SeqCst) {
++        return (false, false);
++    }
++    let win = BLOCK_CUSTOM_HOTKEYS_META_DOWN.load(Ordering::SeqCst);
++    let ctrl = BLOCK_CUSTOM_HOTKEYS_CTRL_DOWN.load(Ordering::SeqCst);
++    match key {
++        Key::MetaLeft | Key::MetaRight => (true, true),
++        Key::ControlLeft | Key::ControlRight => (true, false),
++        Key::Tab if win => (true, true),
++        Key::LeftArrow | Key::RightArrow if win && ctrl => (true, true),
++        _ => (false, false),
++    }
++}
++
++#[cfg(target_os = "windows")]
++fn should_skip_custom_hotkey(key: Key, is_press: bool) -> bool {
++    if !BLOCK_CUSTOM_HOTKEYS.load(Ordering::SeqCst) {
++        return false;
++    }
++    let mut blocked = BLOCKED_CUSTOM_HOTKEYS.lock().unwrap();
++    if !is_press {
++        return blocked.remove(&key);
++    }
++    let (pass_to_os, skip_remote) = custom_hotkey_behavior(key);
++    if pass_to_os && skip_remote {
++        blocked.insert(key);
++        return true;
++    }
++    false
+ }
+ 
+ pub mod client {
+     use super::*;
+ 
++
+     lazy_static::lazy_static! {
+         static ref IS_GRAB_STARTED: Arc<Mutex<bool>> = Arc::new(Mutex::new(false));
+     }
+@@ -438,6 +510,23 @@ fn start_grab_loop() {
+                 return None;
+             }
+ 
++            #[cfg(target_os = "windows")]
++            update_custom_hotkey_state(key, is_press);
++
++            #[cfg(target_os = "windows")]
++            if should_skip_custom_hotkey(key, is_press) {
++                return Some(event);
++            }
++
++            #[cfg(target_os = "windows")]
++            let (pass_to_os, _skip_remote) = custom_hotkey_behavior(key);
++            #[cfg(target_os = "windows")]
++            let event_pass = if pass_to_os && is_press {
++                Some(event.clone())
++            } else {
++                None
++            };
++
+             let res = if KEYBOARD_HOOKED.load(Ordering::SeqCst) {
+                 client::process_event(&get_keyboard_mode(), &event, None);
+                 if is_press {
+@@ -449,6 +538,11 @@ fn start_grab_loop() {
+                 Some(event)
+             };
+ 
++            #[cfg(target_os = "windows")]
++            if event_pass.is_some() {
++                return event_pass;
++            }
++
+             #[cfg(target_os = "windows")]
+             match _scan_code {
+                 0x1D | 0x021D => rdev::set_modifier(Key::ControlLeft, is_press),

@@ -231,6 +231,8 @@ List<(String, String)> otherDefaultSettings() {
     ('Lock after session end', kOptionLockAfterSessionEnd),
     ('Privacy mode', kOptionPrivacyMode),
     ('True color (4:4:4)', kOptionI444),
+    if (isWindows)
+      ('Block remote desktop navigation keys', kOptionBlockSystemHotkeys),
     ('Reverse mouse wheel', kKeyReverseMouseWheel),
     ('swap-left-right-mouse', kOptionSwapLeftRightMouse),
     if (isDesktop)

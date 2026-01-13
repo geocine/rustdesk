@@ -1,0 +1,13 @@
+diff --git a/flutter/lib/common/widgets/setting_widgets.dart b/flutter/lib/common/widgets/setting_widgets.dart
+index f3be77003..57664e199 100644
+--- a/flutter/lib/common/widgets/setting_widgets.dart
++++ b/flutter/lib/common/widgets/setting_widgets.dart
+@@ -231,6 +231,8 @@ List<(String, String)> otherDefaultSettings() {
+     ('Lock after session end', kOptionLockAfterSessionEnd),
+     ('Privacy mode', kOptionPrivacyMode),
+     ('True color (4:4:4)', kOptionI444),
++    if (isWindows)
++      ('Block remote desktop navigation keys', kOptionBlockSystemHotkeys),
+     ('Reverse mouse wheel', kKeyReverseMouseWheel),
+     ('swap-left-right-mouse', kOptionSwapLeftRightMouse),
+     if (isDesktop)

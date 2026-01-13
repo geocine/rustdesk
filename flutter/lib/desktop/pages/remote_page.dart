@@ -138,7 +138,9 @@ class _RemotePageState extends State<RemotePage>
       display: widget.display,
       displays: widget.displays,
     );
+    _syncSystemHotkeyBlocking();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
       _ffi.dialogManager
           .showLoading(translate('Connecting...'), onCancel: closeConnection);
@@ -314,7 +316,10 @@ class _RemotePageState extends State<RemotePage>
 
     // Defensive cleanup: ensure host system-key propagation is reset even if
     // MouseRegion.onExit never fired (e.g., tab closed while cursor inside).
-    if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: true);
+    if (!isWeb) {
+      bind.hostStopSystemKeyPropagate(stopped: true);
+    }
+
 
     _pointerLockCenterDebounceTimer?.cancel();
     _pointerLockCenterDebounceTimer = null;
@@ -531,6 +536,14 @@ class _RemotePageState extends State<RemotePage>
     }
   }
 
+  void _syncSystemHotkeyBlocking() {
+    if (!isWeb && isWindows) {
+      final enabled =
+          bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
+      bind.hostSetBlockCustomHotkeys(enabled: enabled);
+    }
+  }
+
   Widget _buildRawTouchAndPointerRegion(
     Widget child,
     PointerEnterEventListener? onEnter,
@@ -574,10 +587,14 @@ class _RemotePageState extends State<RemotePage>
     var paints = <Widget>[
       MouseRegion(
         onEnter: (evt) {
-          if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: false);
+          if (!isWeb) {
+            bind.hostStopSystemKeyPropagate(stopped: false);
+          }
         },
         onExit: (evt) {
-          if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: true);
+          if (!isWeb) {
+            bind.hostStopSystemKeyPropagate(stopped: true);
+          }
         },
         child: _ViewStyleUpdater(
           canvasModel: _ffi.canvasModel,

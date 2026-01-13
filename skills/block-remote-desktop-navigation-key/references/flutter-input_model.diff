@@ -1,0 +1,94 @@
+diff --git a/flutter/lib/models/input_model.dart b/flutter/lib/models/input_model.dart
+index c14a23739..e11b8756b 100644
+--- a/flutter/lib/models/input_model.dart
++++ b/flutter/lib/models/input_model.dart
+@@ -535,6 +535,43 @@ class InputModel {
+     }
+   }
+ 
++  /// Check if the key event is a blocked remote hotkey (Ctrl+Win+Arrow, Win+Tab)
++  bool _isBlockedSystemHotkey(KeyEvent e) {
++    final blockEnabled =
++        bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
++    if (!blockEnabled) {
++      return false;
++    }
++    if (command && e.physicalKey == PhysicalKeyboardKey.tab) {
++      return true;
++    }
++    if (ctrl && command) {
++      if (e.physicalKey == PhysicalKeyboardKey.arrowLeft ||
++          e.physicalKey == PhysicalKeyboardKey.arrowRight) {
++        return true;
++      }
++    }
++    return false;
++  }
++
++  bool _isBlockedSystemHotkeyRaw(RawKeyEvent e) {
++    final blockEnabled =
++        bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
++    if (!blockEnabled) {
++      return false;
++    }
++    if (e.isMetaPressed && e.logicalKey == LogicalKeyboardKey.tab) {
++      return true;
++    }
++    if (e.isMetaPressed && e.isControlPressed) {
++      if (e.logicalKey == LogicalKeyboardKey.arrowLeft ||
++          e.logicalKey == LogicalKeyboardKey.arrowRight) {
++        return true;
++      }
++    }
++    return false;
++  }
++
+   KeyEventResult handleRawKeyEvent(RawKeyEvent e) {
+     if (isViewOnly) return KeyEventResult.handled;
+     if (isViewCamera) return KeyEventResult.handled;
+@@ -546,10 +583,17 @@ class InputModel {
+       }
+     }
+ 
++    if (isWindows || isLinux) {
++      if (_isBlockedSystemHotkeyRaw(e)) {
++        return KeyEventResult.ignored;
++      }
++    }
++
+     if (_relativeMouse.handleRawKeyEvent(e)) {
+       return KeyEventResult.handled;
+     }
+ 
++
+     final key = e.logicalKey;
+     if (e is RawKeyDownEvent) {
+       if (!e.repeat) {
+@@ -605,10 +649,23 @@ class InputModel {
+       }
+     }
+     if (isWindows || isLinux) {
+-      // Ignore meta keys. Because flutter window will loose focus if meta key is pressed.
+-      if (e.physicalKey == PhysicalKeyboardKey.metaLeft ||
+-          e.physicalKey == PhysicalKeyboardKey.metaRight) {
+-        return KeyEventResult.handled;
++      final blockEnabled =
++          bind.mainGetUserDefaultOption(key: kOptionBlockSystemHotkeys) == 'Y';
++      if (blockEnabled) {
++        if (e.physicalKey == PhysicalKeyboardKey.metaLeft ||
++            e.physicalKey == PhysicalKeyboardKey.metaRight) {
++          return KeyEventResult.ignored;
++        }
++      } else {
++        // Ignore meta keys. Because flutter window will loose focus if meta key is pressed.
++        if (e.physicalKey == PhysicalKeyboardKey.metaLeft ||
++            e.physicalKey == PhysicalKeyboardKey.metaRight) {
++          return KeyEventResult.handled;
++        }
++      }
++      // Block Ctrl+Win+Arrow combinations (virtual desktop switching) if enabled
++      if (_isBlockedSystemHotkey(e)) {
++        return KeyEventResult.ignored;
+       }
+     }
+ 
